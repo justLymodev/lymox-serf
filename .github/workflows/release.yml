@@ -15,51 +15,81 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack Windows sources
+      - name: Unpack sources
         shell: bash
-        run: tar -xzf lymox-serf-win-src.tar.gz
+        run: tar -xzf lymox-serf-src.tar.gz
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install dependencies and build Windows installer
+      - name: Build Windows installer
         shell: bash
+        working-directory: win
         run: |
           npm install --no-save electron@44.4.3 electron-builder@26.15.3
           npx electron-builder --win nsis --publish never
-          mkdir -p out
-          cp -v "dist/Lymox Serf Setup 1.0.0.exe" out/Lymox.Serf.Setup.1.0.0.exe
-          ls -lh out/
+          mkdir -p ../out
+          cp -v "dist/Lymox Serf Setup 1.1.0.exe" ../out/Lymox.Serf.Setup.1.1.0.exe
+          ls -lh ../out/
 
-      - name: Upload Windows installer artifact
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: win-pkg
-          path: out/Lymox.Serf.Setup.1.0.0.exe
+          path: out/Lymox.Serf.Setup.1.1.0.exe
 
-  release:
-    needs: [build-windows]
+  build-linux:
     runs-on: ubuntu-22.04
     steps:
-      - name: Download Windows installer artifact
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack sources
+        run: tar -xzf lymox-serf-src.tar.gz
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build Linux packages
+        working-directory: linux
+        run: |
+          npm ci || npm install
+          npx electron-builder --linux deb AppImage --publish never
+          mkdir -p ../out
+          cp -v dist/*.deb ../out/
+          cp -v dist/*.AppImage ../out/
+          ls -lh ../out/
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-pkg
+          path: out/*
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download Windows artifact
         uses: actions/download-artifact@v4
         with:
           name: win-pkg
           path: release-assets
 
-      - name: Fetch verified Linux packages
-        run: |
-          mkdir -p release-assets
-          curl -fL -o release-assets/lymox-serf_1.0.0_amd64.deb https://github.com/lymodev-source/lymox-linux-apps/releases/download/linux-latest/lymox-serf_1.0.0_amd64.deb
-          curl -fL -o release-assets/Lymox.Serf-1.0.0.AppImage https://github.com/lymodev-source/lymox-linux-apps/releases/download/linux-latest/Lymox.Serf-1.0.0.AppImage
-          ls -lh release-assets
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-pkg
+          path: release-assets
 
-      - name: Publish Release v1.0.0
+      - name: Publish Release v1.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "Lymox Serf v1.0.0"
-          body: "Lymox Serf Browser — Windows (.exe) and Linux (.deb, .AppImage) builds."
+          tag_name: v1.1.0
+          name: "Lymox Serf v1.1.0"
+          body: "Lymox Serf v1.1.0 — Windows (.exe) and Linux (.deb, .AppImage) builds."
           files: release-assets/*
