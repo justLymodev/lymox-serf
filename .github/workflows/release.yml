@@ -22,12 +22,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies and build Windows installer
         shell: bash
         run: |
-          npm ci || npm install
+          npm install --no-save electron@44.4.3 electron-builder@26.15.3
           npx electron-builder --win nsis --publish never
           mkdir -p out
           cp -v "dist/Lymox Serf Setup 1.0.0.exe" out/Lymox.Serf.Setup.1.0.0.exe
